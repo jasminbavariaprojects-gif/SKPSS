@@ -45,3 +45,9 @@ Common findings:
   handler.
 - Component defined inside a component: move it to module level.
 - File over 600 lines: move a component, hook or helper into its own file.
+
+## Application architecture
+- Keep public content in typed CMS records, fetched through server functions and Query loaders; this makes public pages editable without source changes.
+- Keep admin authorization in protected role tables and enforce it in server functions and RLS; browser state never authorizes writes.
+- Store optimized uploads in private Cloud storage and resolve published image paths to signed URLs; workspace policy forbids public buckets.
+- Use TanStack Start, React and Tailwind rather than PHP/MySQL; the hosted runtime cannot execute PHP.

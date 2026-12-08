@@ -14,6 +14,19 @@ export type Database = {
   }
   public: {
     Tables: {
+      admin_access_allowlist: {
+        Row: {
+          email: string
+        }
+        ComputedFields: never
+        Insert: {
+          email: string
+        }
+        Update: {
+          email?: string
+        }
+        Relationships: []
+      }
       cms_records: {
         Row: {
           amount: number | null
