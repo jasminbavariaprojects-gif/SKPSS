@@ -49,5 +49,5 @@ Common findings:
 ## Application architecture
 - Keep public content in typed CMS records, fetched through server functions and Query loaders; this makes public pages editable without source changes.
 - Keep admin authorization in protected role tables and enforce it in server functions and RLS; browser state never authorizes writes.
-- Store optimized uploads in private Cloud storage and resolve published image paths to signed URLs; workspace policy forbids public buckets.
+- Store optimized uploads in private Cloud storage with administrator-only direct reads; sign only paths from published records fetched through the public client, so unpublished uploads remain inaccessible to visitors.
 - Use TanStack Start, React and Tailwind rather than PHP/MySQL; the hosted runtime cannot execute PHP.

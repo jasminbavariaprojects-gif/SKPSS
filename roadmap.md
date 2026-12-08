@@ -7,3 +7,4 @@
 
 - [x] Configure administrator email allowlist and verified-email role assignment.
 - [ ] Administrator account activation: owner must create/invite the supplied email in More → Users → Add user.
+- [x] Fix the selected storage read policy and verify published photos remain visible.

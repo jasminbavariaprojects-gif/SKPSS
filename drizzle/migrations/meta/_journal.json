@@ -15,6 +15,13 @@
       "when": 1796709799392,
       "tag": "0001_designated_admin_access",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796710535556,
+      "tag": "0002_restrict_samaj_media_direct_reads",
+      "breakpoints": true
     }
   ]
 }

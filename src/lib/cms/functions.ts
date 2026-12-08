@@ -5,6 +5,7 @@ import { z } from "zod";
 import type { Database } from "@/integrations/supabase/types";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { enquirySchema, recordSchema, validateMenu } from "./validation";
+import { resolvePublishedMedia } from "./published-media";
 export type CmsRecord = Database["public"]["Tables"]["cms_records"]["Row"];
 export const getPublicContent = createServerFn({ method: "GET" }).handler(async () => {
   const key = process.env["SUPABASE_PUBLISHABLE_KEY"]!;
@@ -28,15 +29,15 @@ export const getPublicContent = createServerFn({ method: "GET" }).handler(async 
     .order("created_at", { ascending: false })
     .limit(1000);
   if (error) throw new Error("Website content could not be loaded.");
-  return await Promise.all(
-    (data ?? []).map(async (row) => {
-      if (!row.image.startsWith("media:")) return row;
-      const { data: signed } = await client.storage
-        .from("samaj-media")
-        .createSignedUrl(row.image.slice(6), 3600);
-      return { ...row, image: signed?.signedUrl ?? "" };
-    }),
-  );
+  return resolvePublishedMedia(data ?? [], async (path) => {
+    // The anonymous query above determines which records are public before
+    // privileged storage access is used. Never accept a caller-supplied path.
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: signed } = await supabaseAdmin.storage
+      .from("samaj-media")
+      .createSignedUrl(path, 3600);
+    return signed?.signedUrl ?? "";
+  });
 });
 export const contentQuery = queryOptions({
   queryKey: ["public-content"],
