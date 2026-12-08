@@ -49,5 +49,8 @@ Common findings:
 ## Application architecture
 - Keep public content in typed CMS records, fetched through server functions and Query loaders; this makes public pages editable without source changes.
 - Keep admin authorization in protected role tables and enforce it in server functions and RLS; browser state never authorizes writes.
-- Store optimized uploads in private Cloud storage with administrator-only direct reads; sign only paths from published records fetched through the public client, so unpublished uploads remain inaccessible to visitors.
+- Store optimized uploads in private Cloud storage with staff-only (administrator or editor) direct reads; sign only paths from published records fetched through the public client, so unpublished uploads remain inaccessible to visitors.
 - Use TanStack Start, React and Tailwind rather than PHP/MySQL; the hosted runtime cannot execute PHP.
+- Resolve dashboard access with `requireRole` in `src/lib/cms/access.ts`; one helper keeps editor and administrator limits identical across server functions.
+- Record content changes with database triggers into `activity_log`, never from app code; this keeps the log complete and tamper-proof. Only user-management actions are logged from their server functions.
+- Create, change and remove staff accounts only in `src/lib/cms/users.functions.ts` after an administrator check; the privileged client must not be reachable by editors.

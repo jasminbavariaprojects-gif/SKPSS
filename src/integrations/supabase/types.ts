@@ -14,6 +14,43 @@ export type Database = {
   }
   public: {
     Tables: {
+      activity_log: {
+        Row: {
+          action: string
+          area: string
+          changes: NonNullable<Json>
+          created_at: string
+          id: string
+          item_id: string | null
+          item_title: string
+          user_email: string
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          area: string
+          changes?: NonNullable<Json>
+          created_at?: string
+          id?: string
+          item_id?: string | null
+          item_title?: string
+          user_email?: string
+          user_id?: string | null
+        }
+        Update: {
+          action?: string
+          area?: string
+          changes?: NonNullable<Json>
+          created_at?: string
+          id?: string
+          item_id?: string | null
+          item_title?: string
+          user_email?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       admin_access_allowlist: {
         Row: {
           email: string
@@ -169,9 +206,10 @@ export type Database = {
         }
         Returns: boolean
       }
+      is_staff: { Args: { _user_id: string }; Returns: boolean }
     }
     Enums: {
-      app_role: "admin"
+      app_role: "admin" | "editor"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -299,7 +337,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      app_role: ["admin"],
+      app_role: ["admin", "editor"],
     },
   },
 } as const

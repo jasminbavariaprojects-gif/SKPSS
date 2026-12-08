@@ -8,3 +8,7 @@
 - [x] Configure administrator email allowlist and verified-email role assignment.
 - [ ] Administrator account activation: owner must create/invite the supplied email in More → Users → Add user.
 - [x] Fix the selected storage read policy and verify published photos remain visible.
+
+# Users and activity log
+- [x] Users section: create users with Administrator or Content editor level (chosen per user), change level, remove.
+- [x] Activity log: per-user record of content changes, filterable by user.

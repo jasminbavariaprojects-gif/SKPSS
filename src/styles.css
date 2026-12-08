@@ -888,6 +888,34 @@
 .enquiry-body small {
   color: var(--muted-foreground);
 }
+.admin-select {
+  height: 36px;
+  padding: 0 10px;
+  font-size: 13px;
+  background: var(--background);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+.activity-changes {
+  margin-top: 12px;
+  display: grid;
+  gap: 6px;
+  font-size: 12px;
+}
+.activity-changes li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  overflow-wrap: anywhere;
+}
+.activity-changes strong {
+  color: var(--primary);
+  min-width: 90px;
+}
+.activity-from {
+  color: var(--muted-foreground);
+  text-decoration: line-through;
+}
 @media (min-width: 1500px) {
   .hero {
     height: 630px;

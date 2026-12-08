@@ -6,6 +6,7 @@ import type { Database } from "@/integrations/supabase/types";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { enquirySchema, recordSchema, validateMenu } from "./validation";
 import { resolvePublishedMedia } from "./published-media";
+import { requireRole } from "./access";
 export type CmsRecord = Database["public"]["Tables"]["cms_records"]["Row"];
 export const getPublicContent = createServerFn({ method: "GET" }).handler(async () => {
   const key = process.env["SUPABASE_PUBLISHABLE_KEY"]!;
@@ -47,11 +48,7 @@ export const contentQuery = queryOptions({
 export const getAdminContent = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    const { data: admin } = await context.supabase.rpc("has_role", {
-      _user_id: context.userId,
-      _role: "admin",
-    });
-    if (!admin) throw new Error("This account does not have administrator access.");
+    const role = await requireRole(context.supabase, context.userId, "staff");
     const [records, enquiries] = await Promise.all([
       context.supabase.from("cms_records").select("*").order("position").limit(1000),
       context.supabase
@@ -61,17 +58,13 @@ export const getAdminContent = createServerFn({ method: "POST" })
         .limit(500),
     ]);
     if (records.error || enquiries.error) throw new Error("Unable to load management data.");
-    return { records: records.data ?? [], enquiries: enquiries.data ?? [] };
+    return { role, records: records.data ?? [], enquiries: enquiries.data ?? [] };
   });
 export const saveRecord = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator(recordSchema)
   .handler(async ({ data, context }) => {
-    const { data: admin } = await context.supabase.rpc("has_role", {
-      _user_id: context.userId,
-      _role: "admin",
-    });
-    if (!admin) throw new Error("Administrator access required.");
+    await requireRole(context.supabase, context.userId, "staff");
     validateMenu(data.kind, data.slug);
     const { id, ...fields } = data;
     const payload = id ? { ...fields, id } : fields;
@@ -83,11 +76,7 @@ export const deleteRecord = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator(z.uuid())
   .handler(async ({ data, context }) => {
-    const { data: admin } = await context.supabase.rpc("has_role", {
-      _user_id: context.userId,
-      _role: "admin",
-    });
-    if (!admin) throw new Error("Administrator access required.");
+    await requireRole(context.supabase, context.userId, "staff");
     const { error } = await context.supabase.from("cms_records").delete().eq("id", data);
     if (error) throw new Error(error.message);
     return { success: true };
@@ -96,11 +85,7 @@ export const updateEnquiry = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator(z.object({ id: z.uuid(), action: z.enum(["read", "resolved", "delete"]) }))
   .handler(async ({ data, context }) => {
-    const { data: admin } = await context.supabase.rpc("has_role", {
-      _user_id: context.userId,
-      _role: "admin",
-    });
-    if (!admin) throw new Error("Administrator access required.");
+    await requireRole(context.supabase, context.userId, "admin");
     const query = context.supabase.from("contact_enquiries");
     const { error } =
       data.action === "delete"

@@ -19,6 +19,8 @@ import {
   Upload,
   ArrowUpRight,
   Check,
+  Users,
+  History,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -32,6 +34,10 @@ import {
 } from "@/lib/cms/functions";
 import { uploadImage } from "@/lib/cms/media";
 import { RecordEditor } from "./record-editor";
+import { AdminUsers } from "./admin-users";
+import { AdminActivity } from "./admin-activity";
+import { canOpenSection, roleLabels } from "@/lib/cms/access";
+import { getUsersAndActivity, createStaffUser, changeStaffUser } from "@/lib/cms/users.functions";
 const sections = [
   { kind: "dashboard", label: "Overview", icon: LayoutDashboard },
   { kind: "page", label: "Pages & sections", icon: FileText },
@@ -44,6 +50,8 @@ const sections = [
   { kind: "enquiries", label: "Enquiries", icon: Mail },
   { kind: "menu", label: "Menu visibility", icon: Menu },
   { kind: "settings", label: "Website & SEO", icon: Settings },
+  { kind: "users", label: "Users", icon: Users },
+  { kind: "activity", label: "Activity log", icon: History },
   { kind: "account", label: "Account", icon: Settings },
 ];
 export function AdminDashboard({ email, onLogout }: { email: string; onLogout: () => void }) {
@@ -56,12 +64,21 @@ export function AdminDashboard({ email, onLogout }: { email: string; onLogout: (
   const save = useServerFn(saveRecord);
   const remove = useServerFn(deleteRecord);
   const enquiryAction = useServerFn(updateEnquiry);
+  const getPeople = useServerFn(getUsersAndActivity);
+  const createUser = useServerFn(createStaffUser);
+  const changeUser = useServerFn(changeStaffUser);
   const { data, error, isPending } = useQuery({
     queryKey: ["admin-content"],
     queryFn: () => getData(),
   });
+  const people = useQuery({
+    queryKey: ["admin-people"],
+    queryFn: () => getPeople(),
+    enabled: data?.role === "admin",
+  });
   async function refresh() {
     await queryClient.invalidateQueries({ queryKey: ["admin-content"] });
+    await queryClient.invalidateQueries({ queryKey: ["admin-people"] });
     await queryClient.invalidateQueries({ queryKey: ["public-content"] });
   }
   async function actEnquiry(id: string, action: "read" | "resolved" | "delete") {
@@ -97,12 +114,13 @@ export function AdminDashboard({ email, onLogout }: { email: string; onLogout: (
     ["Gallery images", data.records.filter((r) => r.kind === "image").length],
     ["Enquiries", data.enquiries.length],
   ];
-  const selected = sections.find((s) => s.kind === kind);
+  const visible = sections.filter((s) => canOpenSection(data.role, s.kind));
+  const selected = visible.find((s) => s.kind === kind);
   return (
     <div className="admin-shell">
       <aside className="admin-sidebar">
         <h2>Samaj administration</h2>
-        {sections.map((s) => (
+        {visible.map((s) => (
           <Button
             key={s.kind}
             variant={kind === s.kind ? "secondary" : "ghost"}
@@ -120,6 +138,7 @@ export function AdminDashboard({ email, onLogout }: { email: string; onLogout: (
           onClick={async () => {
             await supabase.auth.signOut();
             queryClient.removeQueries({ queryKey: ["admin-content"] });
+            queryClient.removeQueries({ queryKey: ["admin-people"] });
             onLogout();
           }}
         >
@@ -150,8 +169,12 @@ export function AdminDashboard({ email, onLogout }: { email: string; onLogout: (
               ))}
             </div>
             <div className="filter-row">
-              {sections
-                .filter((s) => ["page", "album", "news", "tariff", "enquiries"].includes(s.kind))
+              {visible
+                .filter((s) =>
+                  ["page", "album", "news", "tariff", "enquiries", "users", "activity"].includes(
+                    s.kind,
+                  ),
+                )
                 .map((s) => (
                   <Button key={s.kind} variant="outline" onClick={() => setKind(s.kind)}>
                     <s.icon />
@@ -159,7 +182,9 @@ export function AdminDashboard({ email, onLogout }: { email: string; onLogout: (
                   </Button>
                 ))}
             </div>
-            <p className="text-sm text-muted-foreground">Signed in as {email}</p>
+            <p className="text-sm text-muted-foreground">
+              Signed in as {email} · {roleLabels[data.role]}
+            </p>
           </>
         )}
         {kind === "enquiries" && (
@@ -201,7 +226,30 @@ export function AdminDashboard({ email, onLogout }: { email: string; onLogout: (
           </>
         )}
         {kind === "account" && <PasswordForm email={email} />}
-        {!["dashboard", "enquiries", "account"].includes(kind) && (
+        {(kind === "users" || kind === "activity") && people.isPending && (
+          <p className="empty-state">Loading…</p>
+        )}
+        {(kind === "users" || kind === "activity") && people.error && (
+          <p role="alert" className="notice">
+            {people.error.message}
+          </p>
+        )}
+        {kind === "users" && people.data && (
+          <AdminUsers
+            users={people.data.users}
+            currentEmail={email}
+            onCreate={async (input) => {
+              await createUser({ data: input });
+              await refresh();
+            }}
+            onChange={async (id, role) => {
+              await changeUser({ data: { id, role } });
+              await refresh();
+            }}
+          />
+        )}
+        {kind === "activity" && people.data && <AdminActivity entries={people.data.activity} />}
+        {!["dashboard", "enquiries", "account", "users", "activity"].includes(kind) && (
           <>
             <div className="flex justify-between items-center gap-4 mb-5">
               <span className="text-sm text-muted-foreground">

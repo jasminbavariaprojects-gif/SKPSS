@@ -22,6 +22,20 @@
       "when": 1796710535556,
       "tag": "0002_restrict_samaj_media_direct_reads",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796711807537,
+      "tag": "0003_add_editor_role",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796711861359,
+      "tag": "0004_staff_roles_and_activity_log",
+      "breakpoints": true
     }
   ]
 }
